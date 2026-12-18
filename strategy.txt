@@ -1,0 +1,78 @@
+NIFTY 50 — FOUR INDEPENDENT PAPER-TRADING STRATEGIES
+====================================================
+
+PAPER ONLY. Upstox provides market data and contracts. No broker orders are sent.
+Signals are evaluated on completed candles. Option entries and exits use fresh option quotes.
+
+ACCOUNT PRESERVATION
+--------------------
+Account 1: Existing EMA crossover + momentum strategy. Preserve its saved SQLite state.
+Account 2: Existing 5m trend breakout strategy. Preserve its saved SQLite state.
+Account 3: Trend + Pullback. New independent account.
+Account 4: Futures VWAP + EMA. New independent account.
+Existing saved balances override INITIAL_CAPITAL. New accounts initialize from INITIAL_CAPITAL.
+
+STRATEGY 1 — EMA CROSSOVER + MOMENTUM
+-------------------------------------
+- 5m EMA5 crosses above EMA13 and 15m EMA5 > EMA13: buy CE.
+- 5m EMA5 crosses below EMA13 and 15m EMA5 < EMA13: buy PE.
+- If no crossover and MOMENTUM_ENTRY=1, compare latest 5m close with prior close.
+- Change >= +0.05%: CE; change <= -0.05%: PE; otherwise no momentum signal.
+- Momentum has no 15m confirmation.
+- One attempt per qualifying direction; neutral/opposite direction resets eligibility.
+- If momentum is disabled and TREND_ENTRY=1, matching 5m/15m EMA alignment can trigger once per fresh alignment.
+
+STRATEGY 2 — 5m THREE-CANDLE BREAKOUT
+-------------------------------------
+- Use three prior completed 5m NIFTY spot candles from the same trading day.
+- Close above all three prior highs and bullish 15m EMA alignment: CE.
+- Close below all three prior lows and bearish 15m EMA alignment: PE.
+- Requires three prior same-day candles and 15m EMA warmup.
+- No entry while account 2 holds a position.
+- Re-entry is allowed after the account becomes flat.
+- Optional BREAKOUT_ADX_FILTER requires 15m ADX >= ADX_MIN.
+- Optional BREAKOUT_VOLUME_FILTER uses NIFTY futures candle volume only.
+- NIFTY spot index volume must not be treated as traded volume.
+
+STRATEGY 3 — TREND + PULLBACK
+-----------------------------
+- 5m and 15m EMA5/EMA13 alignment must agree.
+- 15m ADX(14) must be >= ADX_MIN.
+- 5m ATR(14) defines the pullback tolerance.
+- Bullish: candle low approaches EMA13 within configured ATR tolerance, candle closes bullish above prior high, and close is not excessively extended.
+- Bearish: inverse conditions.
+- One position per account. A new qualifying pullback can trigger after the account becomes flat.
+
+STRATEGY 4 — FUTURES VWAP + EMA
+-------------------------------
+- Requires NIFTY_FUTURE_INSTRUMENT_KEY to be configured with a valid current futures contract.
+- Calculate session VWAP from completed futures candles and actual futures traded volume.
+- Never use NIFTY spot index volume as a substitute.
+- Spot 5m and 15m EMA alignment must agree.
+- Futures price must reclaim VWAP for CE or reject VWAP for PE.
+- Futures ADX(14) must meet ADX_MIN.
+- If futures key, fresh data, volume or warmup is missing, do not generate a signal.
+
+SHARED EXECUTION
+----------------
+- Each account can hold at most one position; accounts operate independently.
+- CE/PE contract selection uses existing Upstox option contract and option-chain logic.
+- Fresh option quote required; stale/missing quotes are rejected.
+- Default stop 8% below entry premium.
+- Default target 14% above entry premium.
+- Existing open positions retain saved stops and targets.
+- Entry window 09:30 IST inclusive to 14:45 IST exclusive.
+- Session exit at first fresh matching option quote at/after 15:28 IST.
+- Risk/cash checks, slippage and estimated costs apply independently.
+- Default risk per trade 0.5%; daily loss 1.5%; drawdown 6%; max 5 entries/account/day.
+- Historical candles warm indicators; they do not replay entries.
+
+REPORTING
+---------
+- Dashboard compares all four strategy accounts.
+- Order history includes strategy, stop, target, quantity, costs and exit reason.
+- Old unlabelled trades display Legacy / unknown.
+- SQLite preserves account balances and trade history.
+- CSV export includes all strategy accounts.
+- One application process runs all strategies.
+- No guaranteed returns. Backtest and forward paper-test before considering live risk.

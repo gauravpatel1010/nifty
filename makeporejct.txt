@@ -1,0 +1,592 @@
+# NIFTY OPTIONS ALGO TRADING STRATEGY
+## Complete Strategy, Risk Management and Upstox Python Bot Implementation Plan
+
+**Trading Capital:** ₹5,00,000  
+**Broker:** Upstox  
+**Instrument:** NIFTY CE / PE Options  
+**Trading Style:** Intraday Algorithmic Trading  
+**Strategy:** Hybrid Trend + VWAP + EMA + RSI + Opening Range Breakout  
+**Initial Deployment:** Paper Trading
+
+---
+
+# 1. OBJECTIVE
+
+The objective of this trading system is to develop a disciplined NIFTY options trading strategy that:
+
+1. Identifies bullish and bearish market trends.
+2. Generates CE and PE buying signals.
+3. Avoids sideways and low-quality market conditions.
+4. Calculates option quantity based on available risk capital.
+5. Automatically manages stop-loss and target orders.
+6. Limits daily and weekly losses.
+7. Records every trade for performance analysis.
+8. Prevents emotional and excessive trading.
+
+The system must prioritize capital protection over the number of trades or daily profit.
+
+Important: No trading strategy guarantees profits. Options are leveraged instruments and can lose substantial value, including through sudden price movements, volatility changes and execution slippage.
+
+# 2. CAPITAL ALLOCATION
+
+Total trading capital: ₹5,00,000.
+
+The entire amount should not be deployed into option positions.
+
+Suggested allocation:
+
+| Allocation | Amount |
+|---|---:|
+| Trading risk budget and margin reserve | ₹1,00,000 |
+| Additional available trading reserve | ₹1,00,000 |
+| Untouched capital reserve | ₹3,00,000 |
+| Total | ₹5,00,000 |
+
+These are planning allocations, not a requirement to maintain a particular broker margin balance. Actual option-buying funds and exchange/broker requirements must be checked before every order.
+
+# 3. RISK MANAGEMENT RULES
+
+Recommended initial configuration:
+
+| Parameter | Setting |
+|---|---:|
+| Capital | ₹5,00,000 |
+| Standard risk per trade | 0.5% |
+| Standard monetary risk | ₹2,500 |
+| Absolute maximum risk per trade | 1% |
+| Maximum monetary risk | ₹5,000 |
+| Daily loss limit | ₹5,000 |
+| Weekly loss limit | ₹15,000 |
+| Maximum trades per day | 10 |
+| Maximum simultaneous positions | 1 |
+| Consecutive losing trades | 2 |
+| Averaging down | Not allowed |
+
+The ₹2,500 standard risk is the maximum planned loss at the stop price, not a guaranteed maximum actual loss. Gaps, slippage, failed orders and execution delays can increase actual losses.
+
+If the daily loss limit is reached, the bot must stop opening new trades.
+
+If the weekly loss limit is reached, the bot must stop trading and require a manual review before restarting.
+
+# 4. INDICATOR CONFIGURATION
+
+Use the following indicators:
+
+| Indicator | Configuration | Purpose |
+|---|---|---|
+| EMA | 9 | Short-term trend |
+| EMA | 21 | Trend confirmation |
+| VWAP | Session | Intraday direction |
+| RSI | 14 | Momentum |
+| ATR | 14 | Volatility measurement |
+| ORB | First 15 minutes | Breakout identification |
+| Volume | Average of last 20 candles | Participation confirmation |
+
+Timeframes:
+
+- 5-minute candles: Entry signals.
+- 15-minute candles: Market trend.
+- Option premium candles: Execution and exit monitoring.
+- NIFTY underlying: Main direction and breakout confirmation.
+
+For volume confirmation, use NIFTY futures or another reliable traded instrument. The NIFTY spot index itself does not have directly traded volume.
+
+# 5. MARKET DIRECTION IDENTIFICATION
+
+Before generating a trade, the bot must classify the market.
+
+## Bullish market
+
+Conditions:
+
+1. NIFTY is above VWAP.
+2. EMA 9 is above EMA 21.
+3. 15-minute trend is bullish.
+4. Price structure shows higher highs and higher lows.
+
+Action: Search for CE buying opportunities.
+
+## Bearish market
+
+Conditions:
+
+1. NIFTY is below VWAP.
+2. EMA 9 is below EMA 21.
+3. 15-minute trend is bearish.
+4. Price structure shows lower highs and lower lows.
+
+Action: Search for PE buying opportunities.
+
+## Sideways market
+
+Conditions:
+
+- Price repeatedly crosses VWAP.
+- EMA 9 and EMA 21 repeatedly intersect.
+- RSI remains between 45 and 55.
+- No meaningful breakout occurs.
+
+Action: NO TRADE.
+
+Avoid forcing trades when the market does not show a clear direction.
+
+# 6. CE BUYING STRATEGY
+
+The CE strategy identifies bullish opportunities.
+
+All mandatory conditions must be satisfied:
+
+1. NIFTY is trading above VWAP.
+2. EMA 9 is greater than EMA 21.
+3. The 15-minute trend is bullish.
+4. RSI is above 55 and below 75.
+5. A completed 5-minute candle closes above a confirmed resistance or opening-range high.
+6. Volume confirmation is present where reliable volume data is available.
+7. The option contract has sufficient liquidity.
+8. Risk-based quantity calculation permits the trade.
+
+Entry:
+
+Buy NIFTY CE after the completed breakout candle and confirmation.
+
+Stop-loss:
+
+Calculate the initial stop using the underlying technical invalidation level and the corresponding option premium risk. The actual option premium stop must be validated against the maximum monetary risk.
+
+Target:
+
+- Target 1: 1.5R.
+- Target 2: 2R.
+
+Do not enter if the stop distance makes the required position size impossible.
+
+# 7. PE BUYING STRATEGY
+
+The PE strategy identifies bearish opportunities.
+
+Mandatory conditions:
+
+1. NIFTY is trading below VWAP.
+2. EMA 9 is below EMA 21.
+3. The 15-minute trend is bearish.
+4. RSI is below 45 and above 25.
+5. A completed 5-minute candle closes below a confirmed support or opening-range low.
+6. Volume confirmation is present where reliable volume data is available.
+7. The selected PE contract has sufficient liquidity.
+8. Risk-based quantity calculation permits the trade.
+
+Entry:
+
+Buy NIFTY PE after the completed breakdown candle and confirmation.
+
+Stop-loss:
+
+Use the corresponding option premium stop and validate the underlying technical invalidation level.
+
+Target:
+
+- Target 1: 1.5R.
+- Target 2: 2R.
+
+Never average down a losing PE position.
+
+# 8. OPENING RANGE BREAKOUT (ORB)
+
+Opening range period:
+
+9:15 AM to 9:30 AM IST.
+
+Calculate:
+
+ORH = Highest NIFTY price during the first 15 minutes.
+
+ORL = Lowest NIFTY price during the first 15 minutes.
+
+Rules:
+
+| Condition | Action |
+|---|---|
+| Candle closes above ORH | Bullish breakout candidate |
+| Candle closes below ORL | Bearish breakout candidate |
+| Price returns inside the range | Reject or wait |
+| Price remains inside range | No breakout trade |
+
+A breakout alone is insufficient. VWAP, EMA, higher-timeframe trend and risk conditions must also agree.
+
+Avoid chasing an unusually large breakout candle.
+
+# 9. HYBRID SIGNAL SCORING SYSTEM
+
+Use a scoring system to rank signal quality.
+
+| Condition | Points |
+|---|---:|
+| 15-minute trend confirmation | 2 |
+| EMA 9/21 alignment | 2 |
+| VWAP confirmation | 2 |
+| RSI confirmation | 1 |
+| ORB or swing breakout | 2 |
+| Volume confirmation | 1 |
+| Total | 10 |
+
+Entry rules:
+
+- 8–10 points: Eligible for trade, subject to all mandatory risk checks.
+- 6–7 points: Wait.
+- Below 6 points: No trade.
+
+The score is a filtering mechanism, not a probability of winning.
+
+# 10. OPTION CONTRACT SELECTION
+
+Underlying: NIFTY.
+
+Trading instruments:
+
+- CE for bullish signals.
+- PE for bearish signals.
+
+Contract selection:
+
+1. Prefer ATM or one-strike ITM contracts.
+2. Select valid current expiry contracts from the Upstox instrument master.
+3. Check bid/ask spread.
+4. Check available market depth.
+5. Avoid illiquid contracts.
+6. Avoid selecting options only because their premium is cheap.
+
+Do not hardcode expiry-specific instrument keys as permanent identifiers.
+
+Fetch the current valid contract and lot size from the instrument master.
+
+The bot must check the current exchange lot size before every order.
+
+# 11. POSITION SIZING
+
+The standard risk budget is ₹2,500.
+
+Formula:
+
+Risk per unit = Entry premium - Stop-loss premium.
+
+Maximum quantity = Risk budget / Risk per unit.
+
+Actual quantity must be rounded down to a valid exchange lot multiple.
+
+Example:
+
+Entry premium = ₹200.
+
+Stop-loss premium = ₹190.
+
+Risk per unit = ₹10.
+
+Maximum planned loss = ₹2,500.
+
+Theoretical quantity = 250 units.
+
+If the current lot size is 75:
+
+Permitted quantity = 225 units (3 lots).
+
+Planned stop-loss risk = 225 × ₹10 = ₹2,250.
+
+The remaining risk budget should not be used to force additional quantity.
+
+The bot must also check:
+
+- Available funds.
+- Option premium and total purchase cost.
+- Brokerage and other charges.
+- Expected slippage.
+- Valid lot size.
+- Existing open positions.
+
+If one lot alone exceeds the risk budget, skip the trade.
+
+# 12. STOP-LOSS AND TARGET MANAGEMENT
+
+Use risk multiples.
+
+R = Initial planned monetary risk.
+
+Target 1 = 1.5R.
+
+Target 2 = 2R.
+
+For ₹2,500 risk:
+
+Target 1 = ₹3,750.
+
+Target 2 = ₹5,000.
+
+Suggested management:
+
+1. Place the protective stop immediately after confirming the entry fill.
+2. At 1.5R, consider booking a portion of the position.
+3. Move the remaining stop to breakeven only after accounting for costs.
+4. At 2R, close the remaining position.
+5. Exit earlier if the original trade thesis is invalidated.
+6. Never widen the original stop to accommodate a losing trade.
+
+Actual stop orders and exit fills must be reconciled through the Upstox API.
+
+# 13. TRADING TIME SCHEDULE
+
+All times are IST.
+
+| Time | Bot activity |
+|---|---|
+| 9:15–9:30 | Collect opening range |
+| 9:30–10:30 | First trading window |
+| 10:30–12:00 | Confirmed setups only |
+| 12:00–1:30 | Avoid low-quality setups |
+| 1:30–2:30 | Second trading window |
+| 2:30–3:00 | Manage open positions |
+| 3:00–3:15 | Exit and reconcile positions |
+| After 3:15 | No new entries |
+
+Do not assume these windows are profitable. Backtest them separately.
+
+# 14. NO-TRADE CONDITIONS
+
+The bot must reject an entry when:
+
+1. NIFTY is sideways.
+2. EMA signals conflict.
+3. RSI does not confirm momentum.
+4. Price repeatedly crosses VWAP.
+5. The breakout candle is excessively large.
+6. Option spread is too wide.
+7. Market data is stale.
+8. Upstox API is disconnected.
+9. Two consecutive trades have lost.
+10. Daily or weekly loss limit is reached.
+11. Position sizing exceeds permitted risk.
+12. A previous order is still in an uncertain or pending state.
+
+# 15. UPSTOX PYTHON BOT ARCHITECTURE
+
+Recommended modules:
+
+1. main.py
+   Starts the application and coordinates services.
+
+2. upstox_client.py
+   Handles authentication, API requests and broker connectivity.
+
+3. market_data.py
+   Fetches NIFTY and option market data.
+
+4. candle_builder.py
+   Builds 5-minute and 15-minute candles.
+
+5. indicators.py
+   Calculates EMA, RSI, VWAP and ATR.
+
+6. orb_strategy.py
+   Calculates opening range and breakout conditions.
+
+7. signal_engine.py
+   Generates CE, PE or NO TRADE signals.
+
+8. option_selector.py
+   Selects current valid option contracts.
+
+9. risk_manager.py
+   Calculates quantity and validates capital exposure.
+
+10. order_manager.py
+    Places and reconciles orders.
+
+11. position_manager.py
+    Monitors stop-loss, targets and exits.
+
+12. daily_limits.py
+    Controls daily and weekly loss limits.
+
+13. trade_logger.py
+    Stores trades and execution details.
+
+14. dashboard.py
+    Displays signals, orders, P&L and account status.
+
+15. backtest.py
+    Tests historical strategy performance.
+
+# 16. AUTOMATED TRADING WORKFLOW
+
+Step 1: Connect to Upstox.
+
+Step 2: Validate the access token.
+
+Step 3: Fetch NIFTY market data.
+
+Step 4: Fetch valid option contracts.
+
+Step 5: Build completed 5-minute and 15-minute candles.
+
+Step 6: Calculate EMA, VWAP, RSI and ATR.
+
+Step 7: Identify market direction.
+
+Step 8: Calculate ORH and ORL.
+
+Step 9: Generate CE/PE signal score.
+
+Step 10: Validate liquidity and option spread.
+
+Step 11: Calculate position quantity.
+
+Step 12: Validate daily and weekly risk.
+
+Step 13: Place entry order in paper mode.
+
+Step 14: Record actual simulated fill.
+
+Step 15: Monitor stop-loss and targets.
+
+Step 16: Close the position.
+
+Step 17: Record P&L and update daily limits.
+
+Step 18: Generate end-of-day report.
+
+# 17. API AND ORDER SAFETY
+
+The bot must implement:
+
+- Access-token expiry detection.
+- API rate-limit handling.
+- Market-data heartbeat.
+- Duplicate-order prevention.
+- Order-status reconciliation.
+- Partial-fill handling.
+- Failed-order handling.
+- Stop-loss confirmation.
+- Position reconciliation after restart.
+- Emergency kill switch.
+
+Never place a duplicate order because an API response timed out.
+
+Never assume an order was filled simply because an order-placement request succeeded.
+
+If a protective exit cannot be confirmed, stop opening new positions and alert the operator.
+
+# 18. DATABASE AND TRADE RECORDS
+
+Recommended trade fields:
+
+- Trade ID.
+- Trading date.
+- Entry timestamp.
+- Exit timestamp.
+- Underlying.
+- CE/PE.
+- Instrument key.
+- Expiry.
+- Strike price.
+- Entry premium.
+- Exit premium.
+- Quantity.
+- Stop-loss.
+- Target.
+- Signal score.
+- EMA values.
+- VWAP.
+- RSI.
+- ATR.
+- Entry reason.
+- Exit reason.
+- Gross P&L.
+- Brokerage and charges.
+- Net P&L.
+- Execution status.
+
+Store all timestamps in IST for reporting and maintain a consistent internal timestamp format.
+
+# 19. BACKTESTING REQUIREMENTS
+
+Before live deployment, test:
+
+1. Trending bullish sessions.
+2. Trending bearish sessions.
+3. Sideways sessions.
+4. High-volatility sessions.
+5. Low-volatility sessions.
+6. Expiry sessions.
+7. Opening gap sessions.
+8. Sudden reversal sessions.
+
+Minimum performance metrics:
+
+- Total trades.
+- Winning trades.
+- Losing trades.
+- Win rate.
+- Average profit.
+- Average loss.
+- Profit factor.
+- Maximum drawdown.
+- Net P&L after charges.
+- Average slippage.
+- Consecutive losses.
+- Rejected signals.
+
+Use chronological training and out-of-sample testing. Avoid optimizing the strategy only for historical data.
+
+# 20. DEPLOYMENT PLAN
+
+Phase 1: Historical backtesting.
+
+Phase 2: Paper trading.
+
+Phase 3: Validate order handling and risk controls.
+
+Phase 4: Small-scale live testing only after successful validation.
+
+Phase 5: Gradual scaling after sufficient live execution evidence.
+
+Do not immediately deploy the full ₹5,00,000.
+
+# 21. FINAL RECOMMENDED CONFIGURATION
+
+| Parameter | Configuration |
+|---|---|
+| Capital | ₹5,00,000 |
+| Instrument | NIFTY CE/PE |
+| Strategy | Hybrid |
+| Entry timeframe | 5 minutes |
+| Trend timeframe | 15 minutes |
+| EMA | 9 and 21 |
+| RSI | 14 |
+| VWAP | Enabled |
+| ATR | 14 |
+| ORB | 15 minutes |
+| Entry score | 8/10 |
+| Standard risk | 0.5% |
+| Maximum risk | 1% |
+| Daily loss limit | 1% |
+| Weekly loss limit | 3% |
+| Maximum trades | 3 |
+| Maximum positions | 1 |
+| Target | 1.5R and 2R |
+| Initial deployment | Paper trading |
+
+# 22. CONCLUSION
+
+The most important objective is not to earn money every day.
+
+The system should:
+
+- Wait for quality setups.
+- Protect capital.
+- Avoid unnecessary trades.
+- Follow fixed risk rules.
+- Execute only after signal confirmation.
+- Record every trade.
+- Stop when risk limits are reached.
+
+The ₹5,00,000 capital must be treated as capital to protect, not money that must be traded every day.
+
+**Risk management is the foundation of the entire trading system.**
